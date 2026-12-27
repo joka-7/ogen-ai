@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Work board</title>
+<meta name="claude:search" content="A work board across many apps: a kanban of suggested, to do, in progress and done work, with a history by day, a page per app, and deploys and errors. People add tasks, move and prioritise cards, and filter by app, type and period. White and black with a red accent, like a timetable. Also called a task tracker, project dashboard or changelog.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f4f4f4);--dim:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--soft:light-dark(#f2f2f2,#1c1c1c);--red:light-dark(#e4002b,#ff4d64);--onred:light-dark(#fff,#0e0e0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow-x:clip}
+header,main{padding-inline:max(4vw,16px);max-width:1480px;margin-inline:auto}
+header{border-top:10px solid var(--red);padding-top:20px}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.1;margin:0}
+h1{font-size:34px}h2{font-size:22px}h3{font-size:16px}
+a{color:inherit;text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ink);border-radius:0;min-height:44px;padding:8px 12px}
+button{cursor:pointer;font-weight:600}
+button.main{background:var(--red);border-color:var(--red);color:var(--onred)}
+button.plain{border:0;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.push{margin-inline-start:auto}
+.dim{color:var(--dim);font-size:14px}
+.notice{border:2px solid var(--red);padding:10px 14px;margin-top:14px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;margin-block:22px;align-items:end}
+.big{font-size:clamp(72px,12vw,150px);font-weight:800;font-stretch:112%;line-height:.85;letter-spacing:-.03em}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+#bars{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:2px solid var(--ink)}
+#bars button{all:unset;flex:1;height:100%;display:flex;align-items:flex-end;cursor:pointer}
+#bars i{display:block;width:100%;max-width:46px;margin-inline:auto;background:var(--ink);border-radius:4px 4px 0 0}
+#bars button:hover i,#bars button:focus-visible i{background:var(--red)}
+#bars button:focus-visible{outline:3px solid var(--red)}
+.ends{display:flex;justify-content:space-between}
+nav{display:flex;flex-wrap:wrap;border-bottom:4px solid var(--ink);gap:0 22px}
+nav a{padding:10px 0;font-weight:700;text-decoration:none;font-stretch:112%;margin-bottom:-4px;border-bottom:4px solid transparent}
+nav a[aria-current]{border-color:var(--red)}
+#filters{padding-block:14px}#filters input[type=search]{flex:1 1 180px}#filters select{flex:0 1 auto;max-width:180px}
+label.check{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--red)}
+.seg{display:flex;flex-wrap:wrap}.seg button{margin-inline-end:-1px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#alerts{margin-bottom:22px}
+#alerts:not(:empty){background:var(--red);color:var(--onred);padding:16px}
+#alerts a,#alerts button{color:inherit}#alerts button{background:none;border-color:currentColor}
+#alerts li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding-block:8px;border-top:1px solid currentColor}
+ul{list-style:none;margin:0;padding:0}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;align-items:start;padding-bottom:50px}
+.cols section{border-top:4px solid var(--ink)}
+.cols h2{display:flex;justify-content:space-between;padding-block:10px}
+.card{border-top:1px solid var(--line);padding-block:12px}
+.card p{margin:4px 0;overflow-wrap:anywhere}.card .t{font-weight:600}
+.card.over{background:var(--soft)}
+.tag{display:inline-block;border:1px solid var(--ink);font-size:13px;padding:0 6px;margin-inline-end:6px}
+.tag.hot{background:var(--red);border-color:var(--red);color:var(--onred)}
+@media(max-width:640px){.seg button{padding-inline:9px}nav{gap:0 18px}}
+.card select{font-size:14px;padding:4px 8px}.card button{font-size:14px}
+.day{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;border-top:2px solid var(--ink);padding-block:14px}
+.day b{font-size:40px;line-height:1;font-weight:800;font-stretch:112%;display:block}
+.line{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:4px 14px;padding-block:7px;border-bottom:1px solid var(--line)}
+.line>*{overflow-wrap:anywhere}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:start;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{border-bottom:2px solid var(--ink);font-size:14px}td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+.empty{padding-block:18px;color:var(--dim)}
+dialog{color:var(--ink);background:var(--bg);border:0;border-top:10px solid var(--red);padding:22px;width:min(560px,calc(100vw - 24px))}dialog::backdrop{background:#000a}
+dialog form{display:grid;gap:14px}dialog label{display:grid;gap:4px;font-weight:600;font-size:14px}dialog .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.top,.cols{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr);gap:4px}.day b{display:inline;font-size:26px}.line{grid-template-columns:minmax(0,1fr) auto}.line .t{grid-column:1/-1;grid-row:2}}
+</style></head><body>
+<header>
+<div class="row"><h1>Work board</h1><span class="dim" id="synced">Loading</span><button class="main push" id="add">Add task</button></div>
+<div id="notice" class="notice" hidden></div>
+<div class="top"><div><div class="big" id="count">0</div><div id="countlabel"></div><ul class="facts" id="facts"></ul></div>
+<div><div id="bars" role="group" aria-label="Finished work over time"></div><div class="ends dim"><span id="from"></span><span id="tip" aria-live="polite"></span><span id="to"></span></div></div></div>
+<nav id="tabs"><a href="#board">Board</a><a href="#history">History</a><a href="#apps">Apps</a><a href="#deploys">Deploys</a></nav>
+<div class="row" id="filters"><div class="seg" id="periods" role="group" aria-label="Period"></div>
+<input type="search" id="q" placeholder="Search" aria-label="Search titles and notes"><select id="app" aria-label="App"></select><select id="type" aria-label="Type"></select>
+<label class="check"><input type="checkbox" id="bots">Dependency bumps</label></div>
+</header>
+<main><div id="alerts"></div><div id="view"></div></main>
+<dialog id="dlg" aria-labelledby="dlgh"><form id="form"><h2 id="dlgh">Add task</h2>
+<label>What needs doing<input id="f-title" required maxlength="300" dir="auto"></label>
+<div class="two"><label>App<input id="f-app" list="applist" maxlength="80"></label><label>Type<select id="f-type"></select></label>
+<label>Status<select id="f-status"></select></label><label>Priority<select id="f-priority"><option value="high">High</option><option value="normal" selected>Normal</option><option value="low">Low</option></select></label></div>
+<label>Notes<textarea id="f-note" rows="4" maxlength="4000" dir="auto"></textarea></label><label>Link<input id="f-url" type="url" placeholder="https://"></label>
+<p class="dim" id="f-error" role="alert" hidden></p>
+<div class="row"><button class="main" id="f-save">Save</button><button type="button" id="f-cancel">Cancel</button><button type="button" class="plain push" id="f-delete" hidden>Delete task</button></div></form><datalist id="applist"></datalist></dialog>
+<script>
+{
+// Synced records come from data.json, replaced whole at each sync. What a person decides
+// (tasks, and marks on synced records) lives in the database, so a sync never erases it.
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(props))k==='class'?n.className=v:k.startsWith('on')?n[k]=v:k in n?n[k]=v:n.setAttribute(k,v);n.append(...kids.flat().filter(k=>k!=null&&k!==''));return n};
+const TYPES={feature:'Feature',bug:'Bug',request:'Request',chore:'Maintenance',docs:'Docs',deps:'Dependencies',deploy:'Deploy',other:'Other'};
+const COLS={suggested:'Suggested',todo:'To do',doing:'In progress',done:'Done'};
+const MOVES={...COLS,dropped:'Put aside'};
+const PERIODS={1:'Today',7:'7 days',30:'30 days',90:'3 months',365:'Year'};
+const RANK={high:0,normal:1,low:2};
+const ui={days:7,q:'',app:'',type:'',bots:false,day:null,more:{},hist:60};
+try{const s=JSON.parse(localStorage.getItem('work-board')||'{}');for(const k of['days','app','type','bots'])if(k in s)ui[k]=s[k]}catch{}
+let synced=[],sync=null,tasks=new Map(),marks=new Map(),db=null,editing=null,ready=false;
+const DAY=864e5,dayOf=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d};
+const today=()=>dayOf(Date.now());
+const back=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()-n);return r};
+const fmt=(t,o={day:'numeric',month:'short'})=>new Date(t).toLocaleDateString('en-GB',o);
+const link=u=>/^https:\/\//.test(u||'')?u:'';
+const plural=(n,w)=>`${n.toLocaleString('en')} ${w}${n===1?'':'s'}`;
+
+// One list of everything on the board, each with the column it belongs to.
+function records(){
+  const out=[];
+  for(const r of synced){
+    if(r.kind==='deploy'||r.kind==='error')continue;
+    const m=marks.get(r.id)||{},ended=['done','dropped'].includes(r.state);
+    const base=ended?r.state:r.kind==='pr'?'doing':'todo';
+    out.push({...r,note:m.note||'',priority:m.priority||'normal',col:ended?base:m.status||base,at:r.ended||(m.status==='done'?m.updated:null)||r.created});
+  }
+  for(const[id,t]of tasks)out.push({...t,id,kind:'task',col:t.status,at:t.done||t.created});
+  return out;
+}
+const hit=r=>(!ui.app||r.app===ui.app)&&(!ui.type||r.type===ui.type)&&(ui.bots||ui.type==='deps'||r.type!=='deps')&&(!ui.q||`${r.title} ${r.note||''} ${r.app} ${r.number||''}`.toLowerCase().includes(ui.q.toLowerCase()));
+const since=()=>back(today(),ui.days-1);
+const inPeriod=t=>new Date(t)>=since();
+
+async function save(path,data,op='update'){
+  if(!db){say('Changes cannot be saved in this view. Open the board on claude.ai, signed in.');return false}
+  try{const ref=db.doc(path);await ref[op](data);return true}
+  catch(e){say('That change was not saved. '+(e?.message||'Please try again.'));return false}
+}
+const say=t=>{$('notice').textContent=t;$('notice').hidden=!t};
+const now=()=>new Date().toISOString();
+function move(r,status){
+  if(r.kind==='task')return save('tasks/'+r.id,{status,updated:now(),done:status==='done'?now():null});
+  return save('marks/'+r.id,{...(marks.get(r.id)||{}),status,updated:now()},'set');
+}
+
+function card(r){
+  const url=link(r.url),kind={pr:r.state==='draft'?'Draft PR':'PR',issue:'Issue',task:r.source==='claude'?'Task from Claude':'Task'}[r.kind];
+  const ended=r.kind!=='task'&&['done','dropped'].includes(r.state);
+  const title=url?el('a',{href:url,target:'_blank',rel:'noopener',dir:'auto'},r.title):el('span',{dir:'auto'},r.title);
+  const age=r.col==='done'?fmt(r.at):`opened ${fmt(r.created)}`;
+  const acts=ended?null:el('div',{class:'row'},
+    el('select',{id:'mv-'+r.id,'aria-label':'Move '+r.title,onchange:async e=>{if(!await move(r,e.target.value))e.target.value=r.col}},Object.entries(MOVES).map(([k,v])=>el('option',{value:k,selected:k===r.col},v))),
+    r.kind==='task'?el('button',{class:'plain',onclick:()=>open(r)},'Edit'):
+    el('button',{class:'plain',onclick:()=>save('marks/'+r.id,{...(marks.get(r.id)||{}),priority:r.priority==='high'?'normal':'high',updated:now()},'set')},r.priority==='high'?'Unflag':'Flag'));
+  return el('li',{class:'card'},el('p',{class:'dim'},r.priority==='high'&&!ended?el('span',{class:'tag hot'},'High'):null,el('span',{class:'tag'},TYPES[r.type]||r.type),r.app||'No app'),
+    el('p',{class:'t'},title),r.note?el('p',{class:'dim',dir:'auto'},r.note):null,el('p',{class:'dim'},`${kind}${r.number?' #'+r.number:''}, ${age}`),acts);
+}
+function board(all){
+  return el('div',{class:'cols'},Object.entries(COLS).map(([k,name])=>{
+    const list=all.filter(r=>r.col===k&&(k!=='done'||inPeriod(r.at))).sort((a,b)=>k==='done'?new Date(b.at)-new Date(a.at):RANK[a.priority]-RANK[b.priority]||new Date(b.created)-new Date(a.created));
+    const n=ui.more[k]||12;
+    const none={suggested:'Ideas Claude proposes land here for you to accept.',todo:'Nothing waiting.',doing:'Nothing open.',done:'Nothing finished in this period.'}[k];
+    return el('section',{},el('h2',{},name,el('span',{},String(list.length))),list.length?el('ul',{},list.slice(0,n).map(card)):el('p',{class:'empty'},none),
+      list.length>n?el('button',{id:'more-'+k,onclick:()=>{ui.more[k]=n+30;draw()}},`Show ${Math.min(30,list.length-n)} more`):null);
+  }));
+}
+function lineOf(r,right){const u=link(r.url);return el('li',{class:'line'},el('span',{class:'dim'},r.app||'No app'),el('span',{class:'t',dir:'auto'},u?el('a',{href:u,target:'_blank',rel:'noopener'},r.title):r.title),el('span',{class:'dim'},right))}
+function history(all){
+  const done=all.filter(r=>r.col==='done'&&(ui.day?+dayOf(r.at)>=ui.day[0]&&+dayOf(r.at)<ui.day[1]:inPeriod(r.at))).sort((a,b)=>new Date(b.at)-new Date(a.at));
+  const days=new Map();for(const r of done.slice(0,ui.hist)){const k=+dayOf(r.at);days.has(k)||days.set(k,[]);days.get(k).push(r)}
+  const total=new Map();for(const r of done){const k=+dayOf(r.at);total.set(k,(total.get(k)||0)+1)}
+  const box=el('div',{});
+  if(ui.day)box.append(el('p',{class:'row'},`Showing ${fmt(ui.day[0])}${ui.day[1]-ui.day[0]>1.5*DAY?' to '+fmt(back(new Date(ui.day[1]),1)):''}`,el('button',{class:'plain',onclick:()=>{ui.day=null;draw()}},'Show the whole period')));
+  if(!done.length)box.append(el('p',{class:'empty'},'Nothing finished in this period.'));
+  for(const[k,list]of days)box.append(el('div',{class:'day'},el('div',{},el('b',{},fmt(k)),el('span',{class:'dim'},` ${fmt(k,{weekday:'long'})}, ${total.get(k)} finished`)),el('ul',{},list.map(r=>lineOf(r,TYPES[r.type]||r.type)))));
+  if(done.length>ui.hist)box.append(el('button',{id:'more-h',onclick:()=>{ui.hist+=100;draw()}},'Show more'));
+  return box;
+}
+const latest=()=>{const m=new Map();for(const r of synced)if(r.kind==='deploy'&&r.production&&['done','failed'].includes(r.state)){const k=r.host+r.service,o=m.get(k);if(!o||r.created>o.created)m.set(k,r)}return[...m.values()]};
+function table(heads,rows){return el('div',{class:'scroll'},el('table',{},el('thead',{},el('tr',{},heads.map(([h,n])=>el('th',{class:n?'n':''},h)))),el('tbody',{},rows.map(r=>el('tr',{},r.map((c,i)=>el('td',{class:heads[i][1]?'n':''},c)))))))}
+function apps(all){
+  const names=[...new Set(all.map(r=>r.app).filter(Boolean))].filter(a=>!ui.app||a===ui.app),live=latest();
+  const rows=names.map(a=>{const mine=all.filter(r=>r.app===a),done=mine.filter(r=>r.col==='done'),last=done.reduce((m,r)=>!m||r.at>m?r.at:m,'');return{a,last,n:done.filter(r=>inPeriod(r.at)).length,pr:mine.filter(r=>r.col==='doing').length,todo:mine.filter(r=>r.col==='todo').length,sites:live.filter(d=>d.app===a)}}).sort((x,y)=>y.last.localeCompare(x.last));
+  return table([['App'],[`Done, ${PERIODS[ui.days].toLowerCase()}`,1],['In progress',1],['To do',1],['Last finished'],['Live on']],rows.map(r=>[
+    el('button',{class:'plain',onclick:()=>{ui.app=r.a;keep();location.hash='board';draw()}},r.a),String(r.n),String(r.pr),String(r.todo),r.last?fmt(r.last,{day:'numeric',month:'short',year:'numeric'}):'Never',
+    r.sites.length?r.sites.map(d=>el('div',{},link(d.site)?el('a',{href:d.site,target:'_blank',rel:'noopener'},d.service):d.service,el('span',{class:'dim'},` ${d.host==='vercel'?'Vercel':'Render'}${d.state==='failed'?', last deploy failed':''}`))):el('span',{class:'dim'},'No deploy seen')]));
+}
+function deploys(){
+  const ok=r=>(!ui.app||r.app===ui.app)&&(!ui.q||`${r.title} ${r.app} ${r.service||''}`.toLowerCase().includes(ui.q.toLowerCase()))&&inPeriod(r.ended);
+  const errs=synced.filter(r=>r.kind==='error'&&ok(r)),list=synced.filter(r=>r.kind==='deploy'&&ok(r)),src=sync?.sources||[],box=el('div',{});
+  box.append(el('h2',{},'Logged errors'),src.includes('errors')?errs.length?el('ul',{},errs.map(r=>lineOf(r,`${plural(r.count,'time')}, last ${fmt(r.ended)}`))):el('p',{class:'empty'},'No errors were recorded in this period.'):el('p',{class:'empty'},'Logs were not read in the last sync.'));
+  const n=ui.more.dep||40;
+  box.append(el('h2',{style:'margin-top:34px'},'Deploys'),src.includes('vercel')||src.includes('render')?list.length?el('ul',{},list.slice(0,n).map(r=>lineOf(r,`${r.state==='failed'?'Failed':r.state==='done'?'Deployed':r.state==='open'?'Building':'Cancelled'}, ${r.service}, ${fmt(r.created)}`))):el('p',{class:'empty'},'No deploys in this period.'):el('p',{class:'empty'},'Deploys were not read in the last sync.'));
+  if(list.length>n)box.append(el('button',{id:'more-dep',onclick:()=>{ui.more.dep=n+60;draw()}},'Show more'));
+  return box;
+}
+function alerts(){
+  const fail=latest().filter(d=>d.state==='failed'&&(!ui.app||d.app===ui.app)&&marks.get(d.id)?.status!=='dropped');
+  $('alerts').replaceChildren(...fail.length?[el('h2',{},fail.length===1?'1 site is failing to deploy':`${fail.length} sites are failing to deploy`),el('ul',{},fail.map(d=>el('li',{},el('b',{},d.service),el('span',{dir:'auto'},`${d.app}, ${fmt(d.created)}: ${d.title}`),link(d.url)?el('a',{href:d.url,target:'_blank',rel:'noopener'},'Open log'):null,el('button',{class:'push',onclick:()=>save('marks/'+d.id,{status:'dropped',updated:now()},'set')},'Dismiss'))))]:[]);
+}
+function summary(all){
+  const start=since(),done=all.filter(r=>r.col==='done'&&inPeriod(r.at)),prev=all.filter(r=>r.col==='done'&&new Date(r.at)>=back(start,ui.days)&&new Date(r.at)<start).length;
+  $('count').textContent=done.length.toLocaleString('en');
+  $('countlabel').textContent=`finished ${ui.days===1?'today':ui.days===365?'in the last year':'in the last '+PERIODS[ui.days].toLowerCase()}, ${prev.toLocaleString('en')} in the ${ui.days===1?'day':'period'} before`;
+  const by=t=>done.filter(r=>r.type===t).length,dep=synced.filter(r=>r.kind==='deploy'&&r.state==='done'&&(!ui.app||r.app===ui.app)&&inPeriod(r.created));
+  // Hosts return a limited history: Vercel per team, Render per service. Past it, the count is a minimum.
+  const oldest={};for(const r of synced)if(r.kind==='deploy'){const k=r.host==='render'?r.service:r.host;if(!oldest[k]||r.created<oldest[k])oldest[k]=r.created}
+  const cut=Object.values(oldest).some(t=>new Date(t)>start);
+  const facts=[plural(by('feature'),'feature'),plural(by('bug'),'bug')+' fixed'];
+  if((sync?.sources||[]).some(s=>['vercel','render'].includes(s)))facts.push((cut?'at least ':'')+plural(dep.length,'deploy'));
+  $('facts').replaceChildren(...facts.map(t=>el('li',{},t)));
+  // Bars: days up to a month, then weeks, then months.
+  const slots=[];
+  if(ui.days===365){const t=today();for(let i=11;i>=0;i--)slots.push([new Date(t.getFullYear(),t.getMonth()-i,1),new Date(t.getFullYear(),t.getMonth()-i+1,1)])}
+  else{const step=ui.days===90?7:1,n=ui.days===90?13:Math.max(ui.days,7);for(let i=n-1;i>=0;i--)slots.push([back(today(),(i+1)*step-1),back(today(),i*step-1)])}
+  const fin=all.filter(r=>r.col==='done').map(r=>+new Date(r.at)),ns=slots.map(([a,b])=>fin.filter(t=>t>=+a&&t<+b).length),max=Math.max(1,...ns);
+  $('bars').replaceChildren(...slots.map(([a,b],i)=>{const name=ui.days===365?fmt(a,{month:'long',year:'numeric'}):ui.days===90?`Week from ${fmt(a)}`:fmt(a,{weekday:'short',day:'numeric',month:'short'}),t=`${name}: ${ns[i]} finished`;
+    const show=()=>$('tip').textContent=t;return el('button',{'aria-label':t,onmouseenter:show,onfocus:show,onclick:()=>{ui.day=[+a,+b];location.hash='history';draw()}},el('i',{style:`height:${ns[i]?Math.max(2,ns[i]/max*100):0}%`}))}));
+  $('from').textContent=fmt(slots[0][0]);$('to').textContent=ui.days===365?'This month':'Today';$('tip').textContent=`Most: ${max===1&&!Math.max(...ns)?0:max}`;
+}
+const keep=()=>{try{localStorage.setItem('work-board',JSON.stringify({days:ui.days,app:ui.app,type:ui.type,bots:ui.bots}))}catch{}};
+function draw(){
+  if(!ready)return;
+  const tab=['board','history','apps','deploys'].includes(location.hash.slice(1))?location.hash.slice(1):'board';
+  const focus=document.activeElement?.id,every=records(),all=every.filter(hit);
+  for(const a of $('tabs').children)a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  const names=[...new Set([...synced,...every].map(r=>r.app).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  $('app').replaceChildren(el('option',{value:''},'All apps'),...names.map(n=>el('option',{value:n,selected:n===ui.app},n)));
+  if(ui.app&&!names.includes(ui.app))ui.app='';
+  $('applist').replaceChildren(...names.map(n=>el('option',{value:n})));
+  $('type').value=ui.type;$('bots').checked=ui.bots;
+  for(const b of $('periods').children)b.setAttribute('aria-pressed',b.dataset.d==ui.days);
+  summary(all);alerts();
+  $('view').replaceChildren({board,history,apps,deploys}[tab](all));
+  if(focus&&document.activeElement?.id!==focus)$(focus)?.focus();
+}
+const FIELDS=['title','app','type','status','priority','note','url'];
+function open(t,draft){
+  editing=t?.id||null;$('dlgh').textContent=editing?'Edit task':'Add task';$('f-delete').hidden=!editing;$('f-delete').textContent='Delete task';$('f-error').hidden=true;
+  const v=draft||t||{type:'feature',status:'todo',priority:'normal',app:ui.app};for(const f of FIELDS)$('f-'+f).value=v[f]??'';
+  if(!$('dlg').open)$('dlg').showModal();
+}
+const read=()=>Object.fromEntries(FIELDS.map(f=>[f,$('f-'+f).value.trim()]));
+const fault=t=>{$('f-error').textContent=t;$('f-error').hidden=false};
+$('form').onsubmit=async e=>{e.preventDefault();const d=read(),old=tasks.get(editing);
+  if(!d.title)return fault('Write what needs doing.');
+  if(d.url&&!link(d.url))return fault('The link must start with https://');
+  if(!db)return fault('Changes cannot be saved in this view. Open the board on claude.ai, signed in.');
+  $('f-save').disabled=true;
+  const done=d.status==='done'?old?.done||now():null;
+  const ok=old?await save('tasks/'+editing,{...d,updated:now(),done}):await save('tasks/'+(crypto.randomUUID?.()||'t'+Date.now()),{...d,source:'me',created:now(),updated:now(),done},'set');
+  $('f-save').disabled=false;if(ok){$('dlg').close();say('')}else fault('Not saved. Please try again.')};
+$('f-cancel').onclick=()=>$('dlg').close();
+$('f-delete').onclick=async e=>{if(e.target.textContent==='Delete task'){e.target.textContent='Delete for good?';return}try{await db.doc('tasks/'+editing).delete();$('dlg').close()}catch(x){fault('Not deleted. '+(x?.message||''))}};
+$('add').onclick=()=>open();
+$('periods').append(...Object.entries(PERIODS).map(([d,n])=>{const b=el('button',{onclick:()=>{ui.days=+d;ui.day=null;ui.hist=60;keep();draw()}},n);b.dataset.d=d;return b}));
+const opts=(m,skip=[])=>Object.entries(m).filter(([k])=>!skip.includes(k)).map(([k,v])=>el('option',{value:k},v));
+$('type').append(el('option',{value:''},'All types'),...opts(TYPES,['deploy']));$('f-type').append(...opts(TYPES,['deploy','deps']));$('f-status').append(...opts(MOVES));
+$('q').oninput=e=>{ui.q=e.target.value;draw()};
+for(const k of['app','type'])$(k).onchange=e=>{ui[k]=e.target.value;keep();draw()};
+$('bots').onchange=e=>{ui.bots=e.target.checked;keep();draw()};
+addEventListener('hashchange',draw);
+
+async function start(saved){
+  if(saved?.ui){Object.assign(ui,saved.ui);$('q').value=ui.q}
+  try{const r=await fetch('data.json');if(!r.ok)throw Error(r.status);const d=await r.json();sync=d.find(x=>x.id==='_sync');synced=d.filter(x=>x.id!=='_sync')}
+  catch{say('The synced work could not be loaded. Reload the page, or ask Claude to sync the board.')}
+  $('synced').textContent=sync?'Synced '+new Date(sync.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Not synced';
+  ready=true;draw();
+  if(saved?.draft)open(saved.id?{id:saved.id}:null,saved.draft);
+  db=await window.claude?.use?.('db')??null;
+  if(!db)return say('Tasks and moves are not available in this view. Open the board on claude.ai, signed in.');
+  for(const[name,map]of[['tasks',tasks],['marks',marks]])db.collection(name).onSnapshot(s=>{map.clear();for(const d of s.docs)map.set(d.id,d.data());draw()},e=>say('Saved tasks could not be loaded. '+(e?.message||'')));
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({ui,id:editing,draft:$('dlg').open?read():null}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>

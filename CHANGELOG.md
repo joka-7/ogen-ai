@@ -26,6 +26,8 @@ needs action in the consuming project.
 - `role-review` findings carry a stable **Fingerprint**; the tracker's ticket marker uses it.
 
 ### Added
+- `work-board` skill: one private dashboard of PRs, issues, tasks, deploys and errors across all of
+  a user's apps, with `collect.py` to sync it and tasks kept in the page's own database.
 - `work-issues` skill: work the open `ready` GitHub issues from reading to a reviewed PR that closes
   each, asking before any push and merging only when told.
 - Roles `privacy` (PRV), `performance` (PRF), `frontend` (FE): reviewers with no Bash, opt-in
