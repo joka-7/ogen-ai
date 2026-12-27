@@ -56,6 +56,11 @@ ul{list-style:none;margin:0;padding:0}
 .k{font-size:13px;font-weight:600;color:var(--plain)}.k.feature{color:var(--feature)}.k.bug{color:var(--bug)}.k.request{color:var(--request)}
 .hot{background:var(--sun);color:#1b1d2a;border-radius:99px;font-size:13px;font-weight:500;padding:1px 9px}
 .acts{display:flex;gap:14px;align-items:center;margin-top:4px}.acts select,.acts button{font-size:14px;border:0;background:none;color:var(--dim);padding:0;min-height:44px}.acts select{max-width:120px;cursor:pointer}.acts select option{background:var(--card);color:var(--ink)}
+.go{display:flex;gap:8px;margin-top:6px}.go button{min-height:36px;font-size:14px;padding:4px 14px;border-radius:99px}.go button:first-child{background:var(--head);border-color:var(--head);color:#fff}
+.line .go{margin:0}.line .go button{background:none;color:var(--ink);border-color:var(--line)}
+@media(pointer:coarse){.go button{min-height:44px}}
+#ask{width:min(620px,calc(100vw - 24px))}#ask>div{display:grid;gap:14px}#ask a.btn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;border-radius:14px;padding:8px 16px;font-weight:500;border:1px solid var(--line)}#ask a.btn.main{background:var(--sun);border-color:var(--sun);color:#1b1d2a}
+#ask label{display:grid;gap:5px;font-weight:500;font-size:14px}#ask textarea,#ask input{font-weight:400}#ask a.btn:hover{text-decoration:none}#a-list{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:14px}#a-list a{display:grid;padding:10px 14px;border-bottom:1px solid var(--line)}#a-list li:last-child a{border:0}#a-list a:hover{background:var(--todo);text-decoration:none}
 .day{display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px;margin-bottom:18px}
 .day b{font-size:24px;font-weight:600;display:block;padding-top:8px}
 .line{display:grid;grid-template-columns:140px minmax(0,1fr) auto;gap:2px 16px;padding:10px 4px;border-bottom:1px solid var(--line)}
@@ -88,6 +93,13 @@ dialog form{display:grid;gap:14px}dialog label{display:grid;gap:5px;font-weight:
 <label>Notes<textarea id="f-note" rows="4" maxlength="4000" dir="auto"></textarea></label><label>Link<input id="f-url" type="url" placeholder="https://"></label>
 <p class="dim" id="f-error" role="alert" hidden></p>
 <div class="row"><button class="main" id="f-save">Save</button><button type="button" id="f-cancel">Cancel</button><button type="button" class="plain push" id="f-delete" hidden>Delete task</button></div></form><datalist id="applist"></datalist></dialog>
+<dialog id="ask" aria-labelledby="askh"><div><h2 id="askh">Open in Claude</h2>
+<label>Text for Claude<textarea id="a-text" rows="7" dir="auto"></textarea></label>
+<div class="row"><button id="a-copy">Copy text</button><span class="dim" id="a-msg" role="status">Opening a session also copies the text.</span></div>
+<a class="btn main" id="a-own" target="_blank" rel="noopener" hidden></a>
+<a class="btn" id="a-new" target="_blank" rel="noopener"></a>
+<div id="a-pick"><label>Or choose another session<input type="search" id="a-q" placeholder="Search sessions"></label><ul id="a-list" style="margin-top:8px"></ul></div>
+<button id="a-close">Close</button></div></dialog>
 <script>
 {
 // Synced records come from data.json, replaced whole at each sync. What a person decides
@@ -134,6 +146,44 @@ async function save(path,data,op='update'){
 }
 const say=t=>{$('notice').textContent=t;$('notice').hidden=!t};
 const now=()=>new Date().toISOString();
+
+// Handing a card to Claude. A new session opens with the text filled in; an existing one
+// cannot be prefilled from a link, so the text is copied and the person pastes it.
+const LONG=6000; // characters of encoded text that a link can safely carry
+let asking=null;
+const sessions=()=>sync?.sessions||[];
+const sessionUrl=id=>/^session_[A-Za-z0-9]+$/.test(id||'')?'https://claude.ai/code/'+id:'';
+const repoOf=app=>{for(const r of synced){const m=r.app===app&&/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\//.exec(r.url||'');if(m)return m[1]}return''};
+const sessionOf=r=>marks.get(r.id)?.session||(r.kind==='task'?tasks.get(r.id)?.session:r.session)||'';
+function brief(r){
+  const open=!['done','dropped'].includes(r.col||r.state);
+  const lead=r.kind==='pr'?(open?'Continue this pull request: ':'About this finished pull request: '):r.kind==='issue'?(open?'Work on this issue: ':'About this closed issue: '):r.kind==='deploy'?(r.state==='failed'?'Find out why this deploy failed and fix it: ':'About this deploy: '):r.kind==='error'?'Investigate this logged error: ':'Work on this task: ';
+  return[lead+r.title,r.app&&'App: '+(repoOf(r.app)||r.app),r.service&&'Service: '+r.service,link(r.url)&&'Link: '+r.url,r.note&&'Notes: '+r.note,
+    r.kind==='task'&&open&&`When it is finished, mark task ${r.id} as done on my work board (work-board skill).`].filter(Boolean).join('\n');
+}
+async function copy(text,box){
+  try{await navigator.clipboard.writeText(text);return true}
+  catch{if(box){box.focus();box.select();try{return document.execCommand('copy')}catch{}}return false}
+}
+const told=ok=>$('a-msg').textContent=ok?'Copied. Paste it in the session.':'Could not copy. Select the text and copy it yourself.';
+function ask(r,text){
+  asking=r;$('a-text').value=text??brief(r);$('a-q').value='';$('a-msg').textContent='Opening a session also copies the text.';askDraw();if(!$('ask').open)$('ask').showModal();
+}
+function askDraw(){
+  const r=asking,own=sessionOf(r),url=sessionUrl(own),name=sessions().find(s=>s.id===own)?.title,repo=repoOf(r.app),t=encodeURIComponent($('a-text').value);
+  $('a-own').hidden=!url;if(url)$('a-own').href=url;$('a-own').textContent=name?`Open its session: ${name}`:'Open its session';
+  $('a-new').href='https://claude.ai/code?'+[t.length<=LONG&&'prompt='+t,repo&&'repositories='+encodeURIComponent(repo)].filter(Boolean).join('&');
+  $('a-new').textContent=repo?`Start a new session on ${repo.split('/')[1]}`:'Start a new session';$('a-new').classList.toggle('main',!url);
+  const q=$('a-q').value.trim().toLowerCase(),mine=s=>s.apps.includes(r.app);
+  const list=sessions().filter(s=>s.id!==own&&(!q||(s.title+' '+s.apps.join(' ')).toLowerCase().includes(q))).sort((a,b)=>mine(b)-mine(a)||b.updated.localeCompare(a.updated));
+  $('a-pick').hidden=!sessions().length;
+  $('a-list').replaceChildren(...list.length?list.map(s=>el('li',{},el('a',{href:sessionUrl(s.id),target:'_blank',rel:'noopener',onclick:()=>chose(s.id)},el('span',{dir:'auto'},s.title),el('span',{class:'dim'},[s.apps.slice(0,3).join(', '),fmt(s.updated)].filter(Boolean).join(' · '))))):[el('li',{class:'empty'},'No session matches.')]);
+}
+const send=()=>copy($('a-text').value,$('a-text')).then(told);
+// The session a person picks becomes the card's own session from then on.
+function chose(id){send();const r=asking;if(!db)return;(r.kind==='task'?save('tasks/'+r.id,{session:id,updated:now()}):save('marks/'+r.id,{...(marks.get(r.id)||{}),session:id,updated:now()},'set')).then(()=>setTimeout(askDraw,0))}
+const go=(r,small)=>el('div',{class:'go'},el('button',{'aria-label':'Open in Claude: '+r.title,onclick:()=>ask(r)},small?'Claude':'Open in Claude'),
+  small?null:el('button',{'aria-label':'Copy: '+r.title,onclick:async e=>{const b=e.currentTarget;if(!await copy(brief(r))){ask(r);told(false);return}b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1600)}},'Copy'));
 function move(r,status){
   if(r.kind==='task')return save('tasks/'+r.id,{status,updated:now(),done:status==='done'?now():null});
   return save('marks/'+r.id,{...(marks.get(r.id)||{}),status,updated:now()},'set');
@@ -150,7 +200,7 @@ function card(r){
     el('button',{onclick:()=>save('marks/'+r.id,{...(marks.get(r.id)||{}),priority:r.priority==='high'?'normal':'high',updated:now()},'set')},r.priority==='high'?'Unflag':'Flag'));
   const li=el('li',{class:'card',draggable:!ended},el('div',{class:'row'},el('span',{class:'k '+r.type},TYPES[r.type]||r.type),r.priority==='high'&&!ended?el('span',{class:'hot push'},'High'):null),
     el('p',{class:'t'},title),r.note?el('p',{class:'note',dir:'auto',title:r.note},r.note):null,
-    el('p',{class:'meta'},[r.app,r.number?`${kind} #${r.number}`:kind,fmt(r.col==='done'?r.at:r.created)].filter(Boolean).join(' · ')),acts);
+    el('p',{class:'meta'},[r.app,r.number?`${kind} #${r.number}`:kind,fmt(r.col==='done'?r.at:r.created)].filter(Boolean).join(' · ')),acts,go(r));
   if(!ended){li.ondragstart=e=>{dragged=r;e.dataTransfer.setData('text/plain',r.id);e.dataTransfer.effectAllowed='move';li.classList.add('drag')};li.ondragend=()=>{dragged=null;li.classList.remove('drag');if(stale){stale=false;draw()}}}
   return li;
 }
@@ -169,7 +219,7 @@ function board(all){
   }));
   return el('div',{},el('div',{class:'pick',role:'group','aria-label':'Column'},Object.entries(COLS).map(([k,name])=>el('button',{id:'pick-'+k,class:k,'aria-pressed':String(ui.col===k),onclick:()=>{ui.col=k;draw()}},el('b',{},String(size[k])),name))),cols);
 }
-function lineOf(r,right){const u=link(r.url);return el('li',{class:'line'},el('span',{class:'dim'},r.app||'No app'),el('span',{class:'t',dir:'auto'},u?el('a',{href:u,target:'_blank',rel:'noopener'},r.kind==='error'||r.kind==='task'?r.title:clean(r.title)):r.kind==='error'||r.kind==='task'?r.title:clean(r.title)),el('span',{class:'dim'},right))}
+function lineOf(r,right){const u=link(r.url);return el('li',{class:'line'},el('span',{class:'dim'},r.app||'No app'),el('span',{class:'t',dir:'auto'},u?el('a',{href:u,target:'_blank',rel:'noopener'},r.kind==='error'||r.kind==='task'?r.title:clean(r.title)):r.kind==='error'||r.kind==='task'?r.title:clean(r.title)),el('span',{class:'row'},el('span',{class:'dim'},right),go(r,true)))}
 function history(all){
   const done=all.filter(r=>r.col==='done'&&(ui.day?+dayOf(r.at)>=ui.day[0]&&+dayOf(r.at)<ui.day[1]:inPeriod(r.at))).sort((a,b)=>new Date(b.at)-new Date(a.at));
   const days=new Map();for(const r of done.slice(0,ui.hist)){const k=+dayOf(r.at);days.has(k)||days.set(k,[]);days.get(k).push(r)}
@@ -201,7 +251,7 @@ function deploys(){
 }
 function alerts(){
   const fail=latest().filter(d=>d.state==='failed'&&(!ui.app||d.app===ui.app)&&marks.get(d.id)?.status!=='dropped');
-  $('alerts').replaceChildren(...fail.length?[el('h2',{},fail.length===1?'1 site is failing to deploy':`${fail.length} sites are failing to deploy`),el('ul',{},fail.map(d=>el('li',{},el('b',{},d.service),el('span',{dir:'auto'},`${d.app}, ${fmt(d.created)}: ${clean(d.title)}`),link(d.url)?el('a',{href:d.url,target:'_blank',rel:'noopener'},'Open log'):null,el('button',{class:'push',onclick:()=>save('marks/'+d.id,{status:'dropped',updated:now()},'set')},'Dismiss'))))]:[]);
+  $('alerts').replaceChildren(...fail.length?[el('h2',{},fail.length===1?'1 site is failing to deploy':`${fail.length} sites are failing to deploy`),el('ul',{},fail.map(d=>el('li',{},el('b',{},d.service),el('span',{dir:'auto'},`${d.app}, ${fmt(d.created)}: ${clean(d.title)}`),link(d.url)?el('a',{href:d.url,target:'_blank',rel:'noopener'},'Open log'):null,el('span',{class:'push'},go(d,true)),el('button',{onclick:()=>save('marks/'+d.id,{...(marks.get(d.id)||{}),status:'dropped',updated:now()},'set')},'Dismiss'))))]:[]);
 }
 function summary(all){
   const start=since(),done=all.filter(r=>r.col==='done'&&inPeriod(r.at)),prev=all.filter(r=>r.col==='done'&&new Date(r.at)>=back(start,ui.days)&&new Date(r.at)<start).length;
@@ -259,6 +309,8 @@ $('form').onsubmit=async e=>{e.preventDefault();const d=read(),old=tasks.get(edi
 $('f-cancel').onclick=()=>$('dlg').close();
 $('f-delete').onclick=async e=>{if(e.target.textContent==='Delete task'){e.target.textContent='Delete for good?';return}try{await db.doc('tasks/'+editing).delete();$('dlg').close()}catch(x){fault('Not deleted. '+(x?.message||''))}};
 $('add').onclick=()=>open();
+$('a-text').oninput=askDraw;$('a-q').oninput=askDraw;$('a-copy').onclick=send;$('a-own').onclick=send;$('a-close').onclick=()=>$('ask').close();
+$('a-new').onclick=()=>send().then(()=>{if(encodeURIComponent($('a-text').value).length<=LONG)$('a-msg').textContent='The new session opens with this text filled in.'});
 $('periods').append(...Object.entries(PERIODS).map(([d,n])=>{const b=el('button',{onclick:()=>{ui.days=+d;ui.day=null;ui.hist=60;keep();draw()}},n);b.dataset.d=d;return b}));
 const opts=(m,skip=[])=>Object.entries(m).filter(([k])=>!skip.includes(k)).map(([k,v])=>el('option',{value:k},v));
 $('type').append(el('option',{value:''},'All types'),...opts(TYPES,['deploy']));$('f-type').append(...opts(TYPES,['deploy','deps']));$('f-status').append(...opts(MOVES));
@@ -274,12 +326,13 @@ async function start(saved){
   $('synced').textContent=sync?'Synced '+new Date(sync.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Not synced';
   ready=true;draw();
   if(saved?.draft)open(saved.id?{id:saved.id}:null,saved.draft);
+  if(saved?.ask)ask(saved.ask.r,saved.ask.text);
   db=await window.claude?.use?.('db')??null;
   if(!db)return say('Tasks and moves are not available in this view. Open the board on claude.ai, signed in.');
   for(const[name,map]of[['tasks',tasks],['marks',marks]])db.collection(name).onSnapshot(s=>{map.clear();for(const d of s.docs)map.set(d.id,d.data());draw()},e=>say('Saved tasks could not be loaded. '+(e?.message||'')));
 }
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({ui,id:editing,draft:$('dlg').open?read():null}));
+hot?.snapshot?.(()=>({ui,id:editing,draft:$('dlg').open?read():null,ask:$('ask').open?{r:asking,text:$('a-text').value}:null}));
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script></body></html>

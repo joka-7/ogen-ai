@@ -32,6 +32,7 @@ TYPES = {
 MAINTENANCE = {"chore", "build", "ci", "refactor", "test", "style", "perf", "revert"}
 FAILED = {"ERROR", "FAILED", "BUILD_FAILED", "UPDATE_FAILED", "PRE_DEPLOY_FAILED"}
 SKIPPED = {"CANCELED", "CANCELLED", "BLOCKED"}
+SESSION = re.compile(r"\bsession_[A-Za-z0-9]+")
 SUCCEEDED = {"READY", "LIVE", "DEACTIVATED"}  # Render marks a superseded deploy "deactivated"
 
 
@@ -80,6 +81,7 @@ def github_item(raw: dict[str, Any]) -> Item:
         state = "done"
     else:
         state = "dropped"
+    linked = re.findall(r"claude\.ai/code/(session_[A-Za-z0-9]+)", raw.get("body") or "")
     return {
         "id": f"gh-{app}-{raw['number']}",
         "kind": "pr" if pull else "issue",
@@ -92,6 +94,7 @@ def github_item(raw: dict[str, Any]) -> Item:
         "created": raw["created_at"],
         "ended": merged or raw.get("closed_at"),
         "bot": bot,
+        "session": linked[-1] if linked else "",
     }
 
 
@@ -212,6 +215,35 @@ def error_items(payload: list[dict[str, Any]]) -> list[Item]:
     } for raw in payload]
 
 
+def link_sessions(items: list[Item], sessions: list[Item], owners: list[str],
+                  search: Search) -> list[Item]:
+    """Mark each PR with the session whose branch it came from; return the sessions to show.
+
+    A session link written in the PR itself wins over a branch match.
+    """
+    pulls = {item["url"]: item for item in items if item["kind"] == "pr"}
+    lookups = [(session["id"], f"user:{owner} is:pr head:{branch}")
+               for session in sessions for branch in session.get("branches", [])
+               for owner in owners if branch not in {"main", "master", "dev"}]
+    with ThreadPoolExecutor(WORKERS) as pool:
+        answers = list(pool.map(lambda lookup: search(lookup[1], 1)["items"], lookups))
+    for (session_id, _), found in zip(lookups, answers):
+        for raw in found:
+            pull = pulls.get(raw["html_url"])
+            if pull and not pull["session"]:
+                pull["session"] = session_id
+    names = {item["app"].lower(): item["app"] for item in items}
+    shown = []
+    for session in sessions:
+        if not SESSION.fullmatch(session["id"]):
+            raise CollectError(f"Not a session id: {session['id']!r}")
+        apps = [names.get(app.lower(), app) for app in session.get("apps", [])]
+        apps += [item["app"] for item in items if item.get("session") == session["id"]]
+        shown.append({"id": session["id"], "title": session["title"],
+                      "updated": session["updated"], "apps": list(dict.fromkeys(apps))})
+    return sorted(shown, key=lambda session: str(session["updated"]), reverse=True)
+
+
 def load(path: str) -> Any:
     try:
         return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -243,10 +275,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vercel", action="append", default=[], help="saved Vercel deployments")
     parser.add_argument("--render", action="append", default=[], help="saved Render deploys")
     parser.add_argument("--errors", action="append", default=[], help="saved list of logged errors")
+    parser.add_argument("--sessions", help="saved list of the user's Claude sessions")
     parser.add_argument("--output", required=True, help="where to write data.json")
     args = parser.parse_args(argv)
     try:
         items = collect(args)
+        sessions = (link_sessions(items, load(args.sessions), args.owner, gh_search)
+                    if args.sessions else [])
     except CollectError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
@@ -254,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     # can say "not connected" instead of showing an empty list as good news.
     header = {"id": "_sync", "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "sources": [name for name in ("owner", "vercel", "render", "errors")
-                          if getattr(args, name)]}
+                          if getattr(args, name)], "sessions": sessions}
     lines = ",\n".join(json.dumps(entry, ensure_ascii=False) for entry in [header, *items])
     Path(args.output).write_text(f"[\n{lines}\n]\n", encoding="utf-8")
     counts: dict[str, int] = {}

@@ -27,7 +27,8 @@ Run `collect.py` with every source this session can reach, into a scratch direct
 
 ```bash
 python <skill-dir>/collect.py --owner <github-login> \
-  --vercel vercel.json --render render.json --errors errors.json --output <scratch>/data.json
+  --vercel vercel.json --render render.json --errors errors.json \
+  --sessions sessions.json --output <scratch>/data.json
 ```
 
 Every source replaces its earlier data, so leaving one out empties it on the board. If a
@@ -44,6 +45,11 @@ source that the board had before cannot be reached now, tell the user before you
   *distinct* error in the last 7 days of runtime logs. Write the title in plain words. Never copy
   tokens, personal data or request bodies out of a log. Pass an empty list when the logs were
   read and clean: that shows "no errors", while no file shows "not read".
+
+- **Claude sessions** (`--sessions`): a list of `{"id", "title", "updated", "apps", "branches"}`,
+  where `apps` are repository names and `branches` the ones the session pushed. List the user's
+  recent sessions, then read each one that changed since the last sync for its branches. A PR is tied
+  to a session by a session link in its description, else by its branch.
 
 A host with another shape can be converted into the Render form.
 
@@ -71,12 +77,15 @@ A task is one document, `tasks/<id>`:
 
 ```json
 {"title": "...", "app": "<repository name>", "type": "feature", "status": "suggested",
- "priority": "normal", "note": "", "url": "", "source": "claude",
+ "priority": "normal", "note": "", "url": "", "session": "", "source": "claude",
  "created": "<ISO time>", "updated": "<ISO time>", "done": null}
 ```
 
 - `type`: feature, bug, request, chore, docs, other. `priority`: high, normal, low.
 - `status`: suggested, todo, doing, done, dropped. Set `done` to the time when it is done, else null.
+- `session`: the id (`session_...`) of the Claude session where the work belongs, when it is known.
+  Every card has **Open in Claude**: its own session, another one, or a new session with the text
+  and repository filled in. When a user pastes a task from there, do it, then mark that task done.
 - What the **user** asked for is `"source": "me"` and starts at `todo`. What **you** propose is
   `"source": "claude"` and starts at `suggested`: the user decides whether it becomes work.
 - Before adding, read the existing tasks and synced issues, dropped ones included. Do not add a

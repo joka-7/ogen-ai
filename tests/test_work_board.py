@@ -104,6 +104,31 @@ class DeployTests(unittest.TestCase):
         self.assertEqual(states, ["done", "failed", "open"])
 
 
+class SessionTests(unittest.TestCase):
+    def test_link_in_the_pull_request_wins_over_its_branch(self):
+        body = "Work\n\nhttps://claude.ai/code/session_01Body"
+        items = [collect.github_item(result(1, body=body, html_url="https://x/1")),
+                 collect.github_item(result(2, body=None, html_url="https://x/2"))]
+        queries = []
+
+        def search(query, page):
+            queries.append(query)
+            return {"items": [result(1, html_url="https://x/1"), result(2, html_url="https://x/2"),
+                              result(3, html_url="https://x/3")]}
+
+        sessions = [{"id": "session_01Branch", "title": "T", "updated": "2026-01-01T00:00:00Z",
+                     "apps": ["APP"], "branches": ["claude/x", "main"]}]
+        shown = collect.link_sessions(items, sessions, ["me"], search)
+        self.assertEqual([item["session"] for item in items], ["session_01Body", "session_01Branch"])
+        self.assertEqual(queries, ["user:me is:pr head:claude/x"])
+        self.assertEqual(shown[0]["apps"], ["app"])
+
+    def test_a_malformed_session_id_is_refused(self):
+        bad = [{"id": "x/../y", "title": "T", "updated": "2026-01-01T00:00:00Z"}]
+        with self.assertRaises(collect.CollectError):
+            collect.link_sessions([], bad, [], lambda query, page: {"items": []})
+
+
 class OutputTests(unittest.TestCase):
     def test_deduplicates_and_sorts_newest_first(self):
         def search(query, page):
