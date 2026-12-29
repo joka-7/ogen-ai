@@ -26,6 +26,9 @@ needs action in the consuming project.
 - `role-review` findings carry a stable **Fingerprint**; the tracker's ticket marker uses it.
 
 ### Added
+- `session-board` skill: one private board of a user's Claude sessions, with the PRs, issues, tasks, deploys and errors of
+  all their apps, with `collect.py` to sync it and tasks kept in the page's own database.
+  Each card can be copied as a prompt or opened in its own, another or a new Claude session.
 - `work-issues` skill: work the open `ready` GitHub issues from reading to a reviewed PR that closes
   each, asking before any push and merging only when told.
 - Roles `privacy` (PRV), `performance` (PRF), `frontend` (FE): reviewers with no Bash, opt-in
