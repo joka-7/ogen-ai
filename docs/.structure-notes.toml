@@ -52,7 +52,7 @@ root_label = "ogen-ai"
 "rules/practices" = "Opt-in per [stack].practices — cross-language engineering practice"
 
 "skills" = "Portable Agent Skills (SKILL.md folders), wired whole into every target tool"
-"skills/work-board/board.html" = "The board page: kanban, history, apps and deploys, fed by data.json and its own database"
+"skills/session-board/board.html" = "The board page: sessions, work, history, apps and deploys, fed by data.json and its own database"
 "skills/scaffold-python-service/template" = "Files copied into a new service — FastAPI + strict-mypy baseline"
 "skills/scaffold-python-service/template/pyproject.toml" = "Baseline deps and the strict mypy/ruff config the scaffold ships with"
 "skills/scaffold-python-service/template/README.md" = "README stub the scaffolded service starts from"

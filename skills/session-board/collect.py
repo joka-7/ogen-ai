@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect GitHub PRs and issues, deploys and errors into one data.json for the work board."""
+"""Collect GitHub PRs and issues, deploys and errors into one data.json for the session board."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ TYPES = {
 MAINTENANCE = {"chore", "build", "ci", "refactor", "test", "style", "perf", "revert"}
 FAILED = {"ERROR", "FAILED", "BUILD_FAILED", "UPDATE_FAILED", "PRE_DEPLOY_FAILED"}
 SKIPPED = {"CANCELED", "CANCELLED", "BLOCKED"}
+SESSION_STATES = {"waiting", "working", "review", "done"}
 SESSION = re.compile(r"\bsession_[A-Za-z0-9]+")
 SUCCEEDED = {"READY", "LIVE", "DEACTIVATED"}  # Render marks a superseded deploy "deactivated"
 
@@ -237,10 +238,13 @@ def link_sessions(items: list[Item], sessions: list[Item], owners: list[str],
     for session in sessions:
         if not SESSION.fullmatch(session["id"]):
             raise CollectError(f"Not a session id: {session['id']!r}")
+        if session["state"] not in SESSION_STATES:
+            raise CollectError(f"Unknown session state: {session['state']!r}")
         apps = [names.get(app.lower(), app) for app in session.get("apps", [])]
         apps += [item["app"] for item in items if item.get("session") == session["id"]]
         shown.append({"id": session["id"], "title": session["title"],
-                      "updated": session["updated"], "apps": list(dict.fromkeys(apps))})
+                      "updated": session["updated"], "state": session["state"],
+                      "note": session.get("note", "")[:400], "apps": list(dict.fromkeys(apps))})
     return sorted(shown, key=lambda session: str(session["updated"]), reverse=True)
 
 

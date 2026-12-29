@@ -1,4 +1,4 @@
-"""Tests for skills/work-board/collect.py: classification, states, paging and output."""
+"""Tests for skills/session-board/collect.py: classification, states, paging and output."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "skills" / "work-board" / "collect.py"
-spec = importlib.util.spec_from_file_location("work_board_collect", SCRIPT)
+SCRIPT = Path(__file__).resolve().parent.parent / "skills" / "session-board" / "collect.py"
+spec = importlib.util.spec_from_file_location("session_board_collect", SCRIPT)
 collect = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(collect)
 
@@ -117,11 +117,17 @@ class SessionTests(unittest.TestCase):
                               result(3, html_url="https://x/3")]}
 
         sessions = [{"id": "session_01Branch", "title": "T", "updated": "2026-01-01T00:00:00Z",
-                     "apps": ["APP"], "branches": ["claude/x", "main"]}]
+                     "state": "waiting", "note": "Merge?", "apps": ["APP"], "branches": ["claude/x", "main"]}]
         shown = collect.link_sessions(items, sessions, ["me"], search)
         self.assertEqual([item["session"] for item in items], ["session_01Body", "session_01Branch"])
         self.assertEqual(queries, ["user:me is:pr head:claude/x"])
         self.assertEqual(shown[0]["apps"], ["app"])
+        self.assertEqual((shown[0]["state"], shown[0]["note"]), ("waiting", "Merge?"))
+
+    def test_an_unknown_state_is_refused(self):
+        bad = [{"id": "session_1", "title": "T", "updated": "2026-01-01T00:00:00Z", "state": "idle"}]
+        with self.assertRaises(collect.CollectError):
+            collect.link_sessions([], bad, [], lambda query, page: {"items": []})
 
     def test_a_malformed_session_id_is_refused(self):
         bad = [{"id": "x/../y", "title": "T", "updated": "2026-01-01T00:00:00Z"}]
