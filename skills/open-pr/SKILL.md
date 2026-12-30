@@ -18,20 +18,23 @@ merging, or pushing to any other branch.
    the work that is not merged yet.
 3. **Leave the default branch.** If the work sits on it, move it to a new branch,
    `<type>/<short-slug>`, or whatever the repo's own convention is.
-4. **Check the diff for what must not be sent**: secrets, `.env` files, personal data, debug output,
+4. **Check the diff against the project's rules.** Read `AGENTS.md` (or `CLAUDE.md`), which holds the
+   rules this project chose, and go through the diff with them. Fix what the change breaks. If a rule
+   has to be broken, say which and why in the description. `/review` does this pass where it is wired.
+5. **Check the diff for what must not be sent**: secrets, `.env` files, personal data, debug output,
    large generated files, audit reports. Anything pushed must be treated as seen, even if it is deleted later.
-5. **Run what CI runs.** Read the workflow files and run each check that can run here. Fix what this
+6. **Run what CI runs.** Read the workflow files and run each check that can run here. Fix what this
    change broke. If a check already fails on the default branch, say so and leave it alone.
-6. **Bring it up to date** if it conflicts with the target branch. Merge the target in; rebase only a
+7. **Bring it up to date** if it conflicts with the target branch. Merge the target in; rebase only a
    branch that nobody else uses. Then run the checks again.
-7. **Commit** with the `conventional-commit` skill, one logical change per commit.
-8. **Push** to the same branch name on the remote. If the push is refused because the remote has
+8. **Commit** with the `conventional-commit` skill, one logical change per commit.
+9. **Push** to the same branch name on the remote. If the push is refused because the remote has
    commits you do not, fetch and look at them. Do not force.
-9. **Write the title and body** with the `pr-description` skill, on the repo's template if it has one.
+10. **Write the title and body** with the `pr-description` skill, on the repo's template if it has one.
    Use `Closes #<n>` only when the change finishes that issue.
-10. **Open it**, as a draft if a check fails or work is left. Set a reviewer or a label only if the
+11. **Open it**, as a draft if a check fails or work is left. Set a reviewer or a label only if the
     user or the repo's docs say which.
-11. **Follow the checks** until they finish, through notifications if the tool has them. On a red one,
+12. **Follow the checks** until they finish, through notifications if the tool has them. On a red one,
     read its log, fix the cause and push again. Never skip or disable a check to get green.
 
 ## Rules
@@ -45,5 +48,5 @@ merging, or pushing to any other branch.
 
 ## Output
 
-The link, one sentence on what it changes, the state of its checks, and what is waiting on the user.
+The link, one sentence on what it changes, any rule it breaks, the state of its checks, and what is waiting on the user.
 After it is merged, `verify-deploy` checks that it is live.

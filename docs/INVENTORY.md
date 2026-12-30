@@ -59,7 +59,7 @@ its environment to actually read the wired files — the one thing `ai-sync` can
 | `db-migration-safety` | Write or review a schema migration: expand/contract, non-blocking DDL, deploy order, rollback |
 | `debug-root-cause` | Reproduce, bisect, pin with a failing test, then fix the cause rather than the symptom |
 | `dependency-upgrade` | Upgrade dependencies in reviewable groups, reading changelogs and running the project's gates |
-| `open-pr` | Take finished work on a branch to an open pull request: check the diff, run CI's checks, push, open it, follow the checks; never merges |
+| `open-pr` | Take finished work on a branch to an open pull request: check the diff against the project's rules, run CI's checks, push, open it, follow the checks; never merges |
 | `plan-feature` | Turn a rough idea into small GitHub issues with checkable acceptance criteria, filed after approval and ready for `work-issues` |
 | `pr-description` | Write a PR title and body from the real diff, honoring the repo's PR template |
 | `threat-model` | STRIDE threat model over data flows and trust boundaries, with mitigations and residual risk |
@@ -94,7 +94,7 @@ versus a real example versus a documented fallback for each.
 
 | Command | Purpose |
 |---|---|
-| `/review` | Review the current staged diff against this repo's rules |
+| `/review [PR]` | Review the staged diff, or a pull request by number or link, against the project's rules |
 | `/test` | Write or extend tests for `$ARGUMENTS`, following the testing rules |
 | `/role <name> [target]` | Run one role agent against a target repo |
 | `/role-review [target]` | Fan out the seven default reviewing roles in parallel (`privacy`, `performance`, `frontend` when named) → prioritized backlog |

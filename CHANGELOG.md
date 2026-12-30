@@ -16,6 +16,7 @@ needs action in the consuming project.
 - `qa` and `product` only execute target code when the target is an owned local path.
 
 ### Changed
+- `/review` also takes a pull request number or link, and names the rule behind each violation.
 - `audit-repo` replies with its report and no longer writes `AUDIT_REPORT.md`. `run_audit.py` now requires
   `--output` and refuses a path inside the audited project, except `.ai-reviews/`.
 - `ai-sync` no longer overwrites hand-written `AGENTS.md` or generated command/agent
