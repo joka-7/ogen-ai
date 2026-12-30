@@ -53,12 +53,14 @@ its environment to actually read the wired files — the one thing `ai-sync` can
 | Skill | Purpose |
 |---|---|
 | `add-logging` | Add/fix structured logging in code using the language's idiomatic logger, per the language rules |
-| `audit-repo` | Score a target repo 0–100 across six domains; writes `AUDIT_REPORT.md` |
+| `audit-repo` | Score a target repo 0–100 across six domains; the report stays in the chat, never in the repository |
 | `conventional-commit` | Write a Conventional Commits message from the staged diff |
 | `customize-config` | Scaffold `ai-project-config.toml` for project-local rule/weight overrides, outside `.ai/` |
 | `db-migration-safety` | Write or review a schema migration: expand/contract, non-blocking DDL, deploy order, rollback |
 | `debug-root-cause` | Reproduce, bisect, pin with a failing test, then fix the cause rather than the symptom |
 | `dependency-upgrade` | Upgrade dependencies in reviewable groups, reading changelogs and running the project's gates |
+| `open-pr` | Take finished work on a branch to an open pull request: check the diff against the project's rules, run CI's checks, push, open it, follow the checks; never merges |
+| `plan-feature` | Turn a rough idea into small GitHub issues with checkable acceptance criteria, filed after approval and ready for `work-issues` |
 | `pr-description` | Write a PR title and body from the real diff, honoring the repo's PR template |
 | `threat-model` | STRIDE threat model over data flows and trust boundaries, with mitigations and residual risk |
 | `lesson-capture` | Turn a correction into a written rule (in `local_tail`, the project's own `AGENTS.md`/`CLAUDE.md`, or `ai-project-config.toml`) instead of only this session's memory |
@@ -69,6 +71,8 @@ its environment to actually read the wired files — the one thing `ai-sync` can
 | `scaffold-python-service` | Scaffold a new Python service — FastAPI + strict-mypy baseline, gate-verified |
 | `engineering-guides` | The full coding/architecture/testing/documentation guides — general principles plus Python, TypeScript and C++, each short and detailed — loaded on demand |
 | `session-board` | Create or sync the user's private board of Claude sessions (waiting, working, to review, done) and of work done and to do across all their apps: PRs, issues, tasks, deploys and logged errors; user tasks survive every sync |
+| `ui-check` | Drive a web app's main flows in a real browser at phone and desktop widths, in every language including right-to-left |
+| `verify-deploy` | After a merge: find the deploy of that commit, open the live site, read the logs since, and offer a rollback if it is broken |
 | `work-issues` | Take the open `ready` GitHub issues one at a time: read, plan if structural, branch, build, verify with CI's own commands, independent review, PR that closes it; asks before pushing and merges only when told |
 | `write-design-doc` | Write HLD.md/LLD.md — either documenting an existing repo as-built, or proposing a new feature's design, against the HLD/LLD checklist |
 
@@ -90,7 +94,7 @@ versus a real example versus a documented fallback for each.
 
 | Command | Purpose |
 |---|---|
-| `/review` | Review the current staged diff against this repo's rules |
+| `/review [PR]` | Review the staged diff, or a pull request by number or link, against the project's rules |
 | `/test` | Write or extend tests for `$ARGUMENTS`, following the testing rules |
 | `/role <name> [target]` | Run one role agent against a target repo |
 | `/role-review [target]` | Fan out the seven default reviewing roles in parallel (`privacy`, `performance`, `frontend` when named) → prioritized backlog |
