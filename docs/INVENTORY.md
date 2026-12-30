@@ -59,6 +59,7 @@ its environment to actually read the wired files — the one thing `ai-sync` can
 | `db-migration-safety` | Write or review a schema migration: expand/contract, non-blocking DDL, deploy order, rollback |
 | `debug-root-cause` | Reproduce, bisect, pin with a failing test, then fix the cause rather than the symptom |
 | `dependency-upgrade` | Upgrade dependencies in reviewable groups, reading changelogs and running the project's gates |
+| `open-pr` | Take finished work on a branch to an open pull request: check the diff, run CI's checks, push, open it, follow the checks; never merges |
 | `plan-feature` | Turn a rough idea into small GitHub issues with checkable acceptance criteria, filed after approval and ready for `work-issues` |
 | `pr-description` | Write a PR title and body from the real diff, honoring the repo's PR template |
 | `threat-model` | STRIDE threat model over data flows and trust boundaries, with mitigations and residual risk |
