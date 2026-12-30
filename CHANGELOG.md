@@ -16,6 +16,8 @@ needs action in the consuming project.
 - `qa` and `product` only execute target code when the target is an owned local path.
 
 ### Changed
+- `audit-repo` replies with its report and no longer writes `AUDIT_REPORT.md`. `run_audit.py` now requires
+  `--output` and refuses a path inside the audited project, except `.ai-reviews/`.
 - `ai-sync` no longer overwrites hand-written `AGENTS.md` or generated command/agent
   ports without `--force`; ownership is recorded in `.ai-sync-state.json`. The first run
   after upgrading skips unrecorded ports with a warning — pass `--force` once to adopt them.
@@ -26,6 +28,8 @@ needs action in the consuming project.
 - `role-review` findings carry a stable **Fingerprint**; the tracker's ticket marker uses it.
 
 ### Added
+- `plan-feature` (idea to buildable issues), `ui-check` (real-browser check, right-to-left included) and
+  `verify-deploy` (is the merged commit live and working) skills.
 - `session-board` skill: one private board of a user's Claude sessions, with the PRs, issues, tasks, deploys and errors of
   all their apps, with `collect.py` to sync it and tasks kept in the page's own database.
   Each card can be copied as a prompt or opened in its own, another or a new Claude session.
